@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rob AI</title>
+<meta name="claude:search" content="A glassy dark forest green chat-style page for planning 30 to 60 second Roblox story videos. Type a story, attach files or images, and get it split into 10 second clip prompts to copy into an AI video generator.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#e6f2ea;--mut:#9db5a6;--bg:#0c1712;--glass:rgba(150,200,170,.11);--edge:rgba(190,235,208,.22);--go:#8fd9a8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:Fredoka,system-ui,sans-serif;color:var(--ink);background:radial-gradient(90% 55% at 15% 10%,#2b4a39 0,transparent 70%),radial-gradient(80% 60% at 90% 90%,#3a4a43 0,transparent 70%),var(--bg);display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer;background:var(--glass);border:1px solid var(--edge);border-radius:999px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+header{display:flex;justify-content:space-between;padding:14px 16px}
+.ico{width:44px;height:44px;display:grid;place-items:center;flex:none}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pop{position:fixed;z-index:2;background:rgba(22,42,32,.94);border:1px solid var(--edge);border-radius:18px;padding:8px;min-width:200px}
+.pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px}
+.pop p{margin:8px 12px;color:var(--mut)}
+[hidden]{display:none!important}
+main{flex:1;overflow-y:auto;padding:0 16px;display:flex;flex-direction:column}
+#hero{margin:auto;text-align:center;max-width:480px}
+h1{font-size:clamp(3.5rem,19vw,7rem);margin:0;line-height:1.1;background:linear-gradient(100deg,#2f7a50,#a7b5ad,#7fd39d,#5f6f67,#2f7a50);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:m 7s linear infinite}
+@keyframes m{to{background-position:-300% 0}}
+@media (prefers-reduced-motion:reduce){h1{animation:none}}
+#hero p{font-size:1.15rem;color:var(--mut);line-height:1.5}
+#log{width:100%;max-width:640px;margin:0 auto}
+.msg{border:1px solid var(--edge);background:var(--glass);border-radius:20px;padding:14px 16px;margin:12px 0;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{margin-left:15%}
+.msg button{padding:6px 14px;margin-top:8px}
+footer{width:100%;max-width:672px;margin:0 auto;padding:10px 16px 16px}
+#len{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+#len button{padding:5px 14px}
+#len [aria-pressed=true]{background:var(--go);color:#0c1712}
+#files{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#files button{padding:4px 12px;display:flex;align-items:center;gap:6px}
+#files img{width:28px;height:28px;object-fit:cover;border-radius:6px}
+.bar{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;min-width:0;resize:none;max-height:130px;height:44px;border-radius:22px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font:inherit;padding:10px 16px}
+#send{background:var(--go);color:#0c1712}
+</style></head><body>
+<header>
+<button class="ico" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<button class="ico" id="accBtn" aria-label="Account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/></svg></button>
+</header>
+<div class="pop" id="menu" hidden style="left:16px;top:calc(66px + env(safe-area-inset-top,0px))"><button id="new">New video</button></div>
+<div class="pop" id="acc" hidden style="right:16px;top:calc(66px + env(safe-area-inset-top,0px))"><p>Guest. Sign-in isn’t set up yet.</p></div>
+<main>
+<div id="hero"><h1>ROB AI</h1><p>Welcome to Rob AI, your personal AI video creator for Roblox</p></div>
+<div id="log" aria-live="polite"></div>
+</main>
+<footer>
+<div id="len" aria-label="Video length"></div>
+<div id="files"></div>
+<div class="bar">
+<button class="ico" id="add" aria-label="Upload files or images"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<input type="file" id="pick" multiple hidden>
+<textarea id="text" placeholder="Type your story here" aria-label="Your story"></textarea>
+<button class="ico" id="send" aria-label="Send"></button>
+</div>
+</footer>
+<script>
+const $=id=>document.getElementById(id);
+const up='<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',stop='<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" fill="currentColor"/></svg>';
+let secs=30,files=[],timer=null,wait=null;
+$('send').innerHTML=up;
+[30,40,50,60].forEach(s=>{const b=document.createElement('button');b.textContent=s+' sec';b.setAttribute('aria-pressed',s===secs);b.onclick=()=>{secs=s;[...$('len').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};$('len').append(b)});
+function toggle(id){const o=$(id).hidden;$('menu').hidden=$('acc').hidden=true;$(id).hidden=!o}
+$('menuBtn').onclick=()=>toggle('menu');$('accBtn').onclick=()=>toggle('acc');
+$('new').onclick=()=>{halt();$('log').textContent='';$('hero').hidden=false;$('menu').hidden=true;files=[];draw();$('text').value=''};
+$('add').onclick=()=>$('pick').click();
+$('pick').onchange=e=>{files.push(...e.target.files);e.target.value='';draw()};
+function draw(){$('files').textContent='';files.forEach((f,i)=>{const b=document.createElement('button');if(f.type.startsWith('image/')){const m=new Image();m.src=URL.createObjectURL(f);m.alt='';b.append(m)}b.append(f.name.slice(0,18)+'  ✕');b.setAttribute('aria-label','Remove '+f.name);b.onclick=()=>{files.splice(i,1);draw()};$('files').append(b)})}
+function say(t,c){const d=document.createElement('div');d.className='msg '+(c||'');d.textContent=t;$('log').append(d);d.scrollIntoView({block:'nearest'});return d}
+function halt(){run++;clearTimeout(timer);timer=null;$('send').innerHTML=up;$('send').setAttribute('aria-label','Send')}
+const beats=['Opening hook: show the problem right away','The conflict gets worse','A turning point nobody expects','The big surprise is revealed','Everyone reacts','Happy ending with a final close-up'];
+function plan(story){const n=secs/10,order={3:[0,3,5],4:[0,1,3,5],5:[0,1,2,3,5],6:[0,1,2,3,4,5]}[n];
+return order.map((k,i)=>`Clip ${i+1} of ${n} (10 seconds, vertical 9:16). Roblox-style 3D animation with blocky Roblox avatars. Keep the same characters, outfits and place in every clip. Story: ${story}\nThis clip: ${beats[k]}.`)}
+const wait_ = ms => new Promise(r => timer = setTimeout(r, ms));
+let run = 0;
+async function call(url, opts = {}) {
+  opts.headers = { 'Content-Type': 'application/json', 'x-site-password': localStorageGet() };
+  const r = await fetch(url, opts), d = await r.json().catch(() => ({}));
+  if (r.status === 401) { const p = prompt('Site password'); if (p) { try { localStorage.setItem('pw', p) } catch {} } }
+  if (!r.ok) throw Object.assign(new Error(typeof d.error === 'string' ? d.error : d.error?.message || 'Request failed (' + r.status + ')'), { status: r.status });
+  return d;
+}
+function localStorageGet() { try { return localStorage.getItem('pw') || '' } catch { return '' } }
+async function make(p, box, me) {
+  let job;
+  for (let t = 0; !job; t++) {
+    try { job = await call('/api/video', { method: 'POST', body: JSON.stringify({ prompt: p }) }) }
+    catch (e) {
+      if ((e.status !== 429 && e.status !== 503) || t > 5) throw e;
+      box.textContent = 'The free queue is busy. Trying again in a minute…';
+      await wait_(65000); if (me !== run) return;
+    }
+  }
+  const id = job.video_id || job.task_id || job.id;
+  for (let i = 0; i < 90; i++) {
+    await wait_(10000); if (me !== run) return;
+    const d = await call('/api/video?id=' + encodeURIComponent(id));
+    if (d.status === 'failed') throw new Error('Agnes could not make this clip.');
+    const url = d.video_url || d.url || d.remixed_from_video_id;
+    if (d.status === 'completed' && url) return url;
+  }
+  throw new Error('This clip took too long.');
+}
+$('send').onclick = async () => {
+  if (timer !== null) { halt(); say('Stopped. A clip already sent may still use your quota.'); return }
+  const story = $('text').value.trim(); if (!story) { $('text').focus(); return }
+  const me = ++run, all = plan(story);
+  $('hero').hidden = true; say(story, 'me'); $('text').value = ''; files = []; draw();
+  timer = 0; $('send').innerHTML = stop; $('send').setAttribute('aria-label', 'Stop');
+  for (let i = 0; i < all.length; i++) {
+    const box = say(`Making clip ${i + 1} of ${all.length}. This can take a few minutes…`);
+    try {
+      const url = await make(all[i], box, me); if (me !== run) return;
+      box.textContent = `Clip ${i + 1}`;
+      const v = document.createElement('video'); v.src = url; v.controls = true; v.playsInline = true; v.style.width = '100%';
+      const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.textContent = 'Open to download'; a.style.color = 'var(--go)';
+      box.append(v, a);
+    } catch (e) { if (me === run) { box.textContent = e.message; halt() } return }
+  }
+  halt();
+};
+</script>
+</body></html>
