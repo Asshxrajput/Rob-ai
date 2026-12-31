@@ -92,8 +92,8 @@ async function make(p, box, me) {
   for (let t = 0; !job; t++) {
     try { job = await call('/api/video', { method: 'POST', body: JSON.stringify({ prompt: p }) }) }
     catch (e) {
-      if ((e.status !== 429 && e.status !== 503) || t > 5) throw e;
-      box.textContent = `${e.message} (code ${e.status}). Try ${t + 1} of 6, waiting one minute…`;
+      if ((e.status !== 429 && e.status !== 503) || t > 29) throw e;
+      box.textContent = `${e.message} (code ${e.status}). Try ${t + 1} of 30, waiting one minute…`;
       await wait_(65000); if (me !== run) return;
     }
   }
